@@ -1,4 +1,16 @@
+<div align="center">
+
 # container-image-downloader
+
+![Go](https://img.shields.io/badge/Go-1.21-00ADD8?style=flat-square&logo=go&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-WAL-003B57?style=flat-square&logo=sqlite&logoColor=white)
+![crane](https://img.shields.io/badge/crane-streaming-2496ED?style=flat-square&logo=docker&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
+![GitHub Release](https://img.shields.io/github/v/release/caijintian/container-image-downloader?style=flat-square&color=1f6feb)
+![GitHub Last Commit](https://img.shields.io/github/last-commit/caijintian/container-image-downloader?style=flat-square)
+![GitHub Stars](https://img.shields.io/github/stars/caijintian/container-image-downloader?style=flat-square)
+
+</div>
 
 平时内网服务器拉不动海外镜像时用的中转下载站。底层是 Go + SQLite（WAL）直接调 `crane`，前端静态文件用 `go:embed` 打进单个可执行文件，不占宿主机磁盘，直接把镜像 tar 流转给客户端，适合挂在小内存 VPS 上用。
 
