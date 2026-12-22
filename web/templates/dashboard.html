@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%231890ff' fill-rule='evenodd' d='M15.528 2.973a.75.75 0 0 1 .472.696v8.662a.75.75 0 0 1-.472.696l-7.25 2.9a.75.75 0 0 1-.556 0l-7.25-2.9A.75.75 0 0 1 0 12.331V3.669a.75.75 0 0 1 .471-.696L7.443.184l.01-.003.268-.108a.75.75 0 0 1 .558 0l.269.108.01.003zM10.404 2 4.25 4.461 1.846 3.5 8 1.039zm.22 1.566L15.147 1.412 8.387 4.119zM8 5.663v9.227l6.5-2.6v-7.92zM7.5 14.89V5.663l-6.5-2.6v7.92z'/%3E%3C/svg%3E">
+    <title>{{.SiteTitle}}</title>
+    <link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="app-body" id="app-root">
+    <div class="drawer-backdrop" id="drawer-backdrop" onclick="closeMobileDrawer()"></div>
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+            <span class="brand-label">{{.SiteTitle}}</span>
+        </div>
+        <nav class="sidebar-nav">
+            <button type="button" id="menu-search" class="nav-item active" onclick="switchView('search')" title="镜像检索与拉取">
+                <svg class="nav-svg" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <span class="nav-text">镜像检索与拉取</span>
+            </button>
+            {{if .CanManageUsers}}
+            <button type="button" id="menu-users" class="nav-item" onclick="switchView('users')" title="用户与权限管理">
+                <svg class="nav-svg" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span class="nav-text">用户与权限管理</span>
+            </button>
+            {{end}}
+            {{if .CanManageTokens}}
+            <button type="button" id="menu-tokens" class="nav-item" onclick="switchView('tokens')" title="提货卡密管理">
+                <svg class="nav-svg" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <span class="nav-text">提货卡密管理</span>
+            </button>
+            {{end}}
+            {{if .CanViewGlobalAudit}}
+            <button type="button" id="menu-logs" class="nav-item" onclick="switchView('logs')" title="下载审计与活跃流">
+                <svg class="nav-svg" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                <span class="nav-text">下载审计与活跃流</span>
+            </button>
+            {{end}}
+            {{if eq .Role "member"}}
+            <button type="button" id="menu-mylogs" class="nav-item" onclick="switchView('mylogs')" title="我的下载记录">
+                <svg class="nav-svg" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                <span class="nav-text">我的下载记录</span>
+            </button>
+            {{end}}
+            {{if .CanManageConfig}}
+            <button type="button" id="menu-config" class="nav-item" onclick="switchView('config')" title="安全与系统护栏">
+                <svg class="nav-svg" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <span class="nav-text">安全与系统护栏</span>
+            </button>
+            {{end}}
+            {{if .IsUserAccount}}
+            <button type="button" id="menu-account" class="nav-item" onclick="switchView('account')" title="个人中心">
+                <svg class="nav-svg" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <span class="nav-text">个人中心</span>
+            </button>
+            {{end}}
+        </nav>
+    </aside>
+
+    <div class="main-wrap">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button type="button" class="icon-btn" id="sidebar-toggle-btn" onclick="toggleSidebar()" title="展开或收起菜单">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                </button>
+                <span class="topbar-title-text" id="topbar-title">镜像检索与拉取</span>
+            </div>
+            <div class="topbar-right">
+                <button type="button" class="btn btn-sm" id="btn-batch-cart" onclick="openBatchModal()">批量清单 <span class="batch-count" id="batch-count">0</span></button>
+                {{if eq .Role "guest"}}
+                <span class="tag tag-blue">卡密 {{.Code}} | 剩余 <strong id="header-remaining">{{.Remaining}}</strong>/{{.TotalQuota}}</span>
+                {{else if eq .Role "member"}}
+                <span class="tag tag-blue" id="member-quota-pill">{{.Username}} ({{.RoleLabel}}){{if gt .TotalQuota 0}} | 剩余 <strong id="header-remaining">{{.Remaining}}</strong>/{{.TotalQuota}}{{else}} | 不限额度{{end}}</span>
+                {{else}}
+                <button type="button" class="stream-pill" id="header-streams" onclick="switchView('logs')">活跃流: 0 / -</button>
+                <span class="user-badge">{{.Username}} ({{.RoleLabel}})</span>
+                {{end}}
+                <a class="btn btn-sm" href="/logout">退出</a>
+            </div>
+        </header>
+
+        <main class="content">
+            <section id="view-search">
+                {{if .CanViewGlobalAudit}}
+                <div class="kpi-row">
+                    <div class="kpi-card">
+                        <div class="kpi-label">平台用户 / 访问量</div>
+                        <div class="kpi-num color-blue" id="stat-visits">-</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">生效卡密 / 总发行</div>
+                        <div class="kpi-num color-green" id="stat-tokens">-</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">成功拉取 / 总请求</div>
+                        <div class="kpi-num color-purple" id="stat-downloads">-</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">累计下行传输流量</div>
+                        <div class="kpi-num color-orange" id="stat-bytes">-</div>
+                    </div>
+                </div>
+                {{end}}
+                {{if eq .Role "guest"}}
+                <div id="guest-exhausted-banner" class="alert alert-info{{if gt .Remaining 0}} hidden{{end}}">当前卡密新镜像额度已用尽，您仍可在下方「本卡密已解锁镜像」中免费重下历史镜像或复制直导命令。</div>
+                {{end}}
+                {{if and (eq .Role "member") (gt .TotalQuota 0)}}
+                <div id="member-exhausted-banner" class="alert alert-error{{if gt .Remaining 0}} hidden{{end}}">当前账号拉取额度已用尽，请联系管理员扩容或重置已用次数。</div>
+                {{end}}
+                <div id="live-stream-banner" class="hidden"></div>
+
+                <div class="card">
+                    <div class="card-head">
+                        <span>全网容器镜像检索与高速流式拉取 (Docker Hub / ghcr.io / registry.k8s.io / quay.io / gcr.io)</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="toolbar">
+                            <div class="tool-field tool-grow">
+                                <label class="inline-label" for="query">镜像名称或完整地址</label>
+                                <div class="input-clear-wrap">
+                                    <input type="text" id="query" class="input-ctrl mono input-with-clear" oninput="onQueryInputChange()" onkeydown="if(event.key==='Enter'){ event.preventDefault(); smartQuerySubmit(); }">
+                                    <button type="button" id="btn-clear-query" class="input-clear-btn hidden" onclick="clearQueryInput()" title="清空输入">&times;</button>
+                                </div>
+                            </div>
+                            <div class="tool-field tool-arch">
+                                <label class="inline-label" for="arch">目标架构</label>
+                                <select id="arch" class="input-ctrl">
+                                    <option value="">默认探测</option>
+                                    <option value="linux/amd64">linux/amd64 (x86_64)</option>
+                                    <option value="linux/arm64">linux/arm64 (aarch64)</option>
+                                    <option value="linux/arm/v7">linux/arm/v7</option>
+                                    <option value="linux/386">linux/386</option>
+                                </select>
+                            </div>
+                            <div class="tool-actions tool-actions-4">
+                                <button type="button" id="btn-search" class="btn btn-primary" onclick="searchImage()">检索仓库</button>
+                                <button type="button" id="btn-inspect" class="btn" onclick="inspectCurrentImage()">预检体积与架构</button>
+                                <button type="button" id="btn-pull" class="btn btn-success" onclick="directPull()">浏览器下载 Tar</button>
+                                <button type="button" id="btn-cli" class="btn" onclick="openCliModal()">命令行直导</button>
+                            </div>
+                        </div>
+
+                        <div id="status"></div>
+                        <div id="inspect-panel" class="hidden"></div>
+                        <div id="results"></div>
+                    </div>
+                </div>
+
+                {{if eq .Role "guest"}}
+                <div class="card" id="guest-unlocked-card">
+                    <div class="card-head">
+                        <span>本卡密已解锁镜像 (同镜像同架构可免费重复下载，不重复扣减额度)</span>
+                        <button type="button" class="btn btn-sm" onclick="refreshGuestUnlocked()">刷新列表</button>
+                    </div>
+                    <div class="card-body table-wrap" id="guest-unlocked-box">加载中...</div>
+                </div>
+                {{end}}
+            </section>
+
+            {{if .CanManageUsers}}
+            <section id="view-users" style="display:none;">
+                <div class="card">
+                    <div class="card-head">
+                        <span>多用户账号与角色权限管理 (RBAC)</span>
+                        <button type="button" class="btn btn-sm" onclick="loadUsers()">刷新用户列表</button>
+                    </div>
+                    <div class="card-body">
+                        <div class="toolbar">
+                            <div class="tool-field">
+                                <label class="inline-label" for="new-user-name">用户名</label>
+                                <input type="text" id="new-user-name" class="input-ctrl mono" style="width:140px;">
+                            </div>
+                            <div class="tool-field">
+                                <label class="inline-label" for="new-user-pass">初始密码 (至少 6 位)</label>
+                                <input type="password" id="new-user-pass" class="input-ctrl" style="width:150px;">
+                            </div>
+                            <div class="tool-field">
+                                <label class="inline-label" for="new-user-role">角色权限</label>
+                                <select id="new-user-role" class="input-ctrl">
+                                    <option value="member" selected>普通成员</option>
+                                    <option value="operator">运维运营员</option>
+                                    <option value="super_admin">超级管理员</option>
+                                </select>
+                            </div>
+                            <div class="tool-field">
+                                <label class="inline-label" for="new-user-quota">拉取额度 (0=不限)</label>
+                                <input type="number" id="new-user-quota" class="input-ctrl" style="width:110px;" value="0" min="0" max="99999">
+                            </div>
+                            <div class="tool-field">
+                                <label class="inline-label" for="new-user-expire">账号有效期</label>
+                                <select id="new-user-expire" class="input-ctrl">
+                                    <option value="0">永久有效</option>
+                                    <option value="24">24 小时</option>
+                                    <option value="168">7 天</option>
+                                    <option value="720">30 天</option>
+                                    <option value="8760">1 年</option>
+                                </select>
+                            </div>
+                            <div class="tool-field tool-grow">
+                                <label class="inline-label" for="new-user-note">备注说明</label>
+                                <input type="text" id="new-user-note" class="input-ctrl">
+                            </div>
+                            <div class="tool-actions">
+                                <button type="button" id="btn-create-user" class="btn btn-primary" onclick="createUser()">创建用户</button>
+                            </div>
+                        </div>
+
+                        <div class="subfilter-bar">
+                            <div class="chip-group" id="user-role-chips">
+                                <button type="button" class="filter-chip active" data-rf="all" onclick="setUserRoleFilter('all')">全部 (<span id="cnt-usr-all">0</span>)</button>
+                                <button type="button" class="filter-chip" data-rf="super_admin" onclick="setUserRoleFilter('super_admin')">超级管理员 (<span id="cnt-usr-super_admin">0</span>)</button>
+                                <button type="button" class="filter-chip" data-rf="operator" onclick="setUserRoleFilter('operator')">运维运营员 (<span id="cnt-usr-operator">0</span>)</button>
+                                <button type="button" class="filter-chip" data-rf="member" onclick="setUserRoleFilter('member')">普通成员 (<span id="cnt-usr-member">0</span>)</button>
+                                <button type="button" class="filter-chip" data-rf="disabled" onclick="setUserRoleFilter('disabled')">已禁用/过期 (<span id="cnt-usr-disabled">0</span>)</button>
+                            </div>
+                            <div class="subfilter-right">
+                                <label class="inline-label" for="user-search">用户名或备注筛选</label>
+                                <input type="text" id="user-search" class="input-ctrl" style="width:200px;height:30px;" oninput="renderUsersTable()">
+                            </div>
+                        </div>
+
+                        <div class="table-wrap sticky-table-wrap" id="user-list-box">加载中...</div>
+                    </div>
+                </div>
+            </section>
+            {{end}}
+
+            {{if .CanManageTokens}}
+            <section id="view-tokens" style="display:none;">
+                <div class="card">
+                    <div class="card-head">
+                        <span>批量制卡与提货码管理</span>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <button type="button" class="btn btn-sm" onclick="exportTokensCsv()">导出 CSV</button>
+                            <button type="button" class="btn btn-danger btn-sm" onclick="cleanupInactiveTokens()">一键清理失效卡密</button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="toolbar">
+                            <div class="tool-field">
+                                <label class="inline-label" for="token-count">生成数量</label>
+                                <input type="number" id="token-count" class="input-ctrl" style="width:88px;" value="1" min="1" max="50">
+                            </div>
+                            <div class="tool-field">
+                                <label class="inline-label" for="token-limit">单卡次数</label>
+                                <input type="number" id="token-limit" class="input-ctrl" style="width:88px;" value="3" min="1" max="999">
+                            </div>
+                            <div class="tool-field">
+                                <label class="inline-label" for="token-expire">有效期</label>
+                                <select id="token-expire" class="input-ctrl">
+                                    <option value="0">永久有效</option>
+                                    <option value="24">24 小时</option>
+                                    <option value="168">7 天</option>
+                                    <option value="720">30 天</option>
+                                </select>
+                            </div>
+                            <div class="tool-field tool-grow">
+                                <label class="inline-label" for="token-note">备注说明</label>
+                                <input type="text" id="token-note" class="input-ctrl">
+                            </div>
+                            <div class="tool-actions">
+                                <button type="button" class="btn btn-primary" onclick="createTokenBatch()">生成提货卡密</button>
+                            </div>
+                        </div>
+
+                        <div id="batch-result-box" class="hidden" style="margin-bottom:14px;"></div>
+
+                        <div class="subfilter-bar">
+                            <div class="chip-group" id="token-status-chips">
+                                <button type="button" class="filter-chip active" data-st="all" onclick="setTokenFilter('all')">全部 (<span id="cnt-tok-all">0</span>)</button>
+                                <button type="button" class="filter-chip" data-st="active" onclick="setTokenFilter('active')">生效中 (<span id="cnt-tok-active">0</span>)</button>
+                                <button type="button" class="filter-chip" data-st="exhausted" onclick="setTokenFilter('exhausted')">已耗尽 (<span id="cnt-tok-exhausted">0</span>)</button>
+                                <button type="button" class="filter-chip" data-st="expired" onclick="setTokenFilter('expired')">已过期 (<span id="cnt-tok-expired">0</span>)</button>
+                            </div>
+                            <div class="subfilter-right">
+                                <label class="inline-label" for="token-search">卡密或备注筛选</label>
+                                <input type="text" id="token-search" class="input-ctrl" style="width:200px;height:30px;" oninput="renderTokenTable()">
+                            </div>
+                        </div>
+
+                        <div class="table-wrap sticky-table-wrap" id="token-list">加载中...</div>
+                    </div>
+                </div>
+            </section>
+            {{end}}
+
+            {{if .CanViewGlobalAudit}}
+            <section id="view-logs" style="display:none;">
+                <div class="card">
+                    <div class="card-head">
+                        <span>当前活跃传输流 (支持实时速率观测与秒级强杀回收)</span>
+                        <button type="button" class="btn btn-sm" onclick="loadLogsAndStreams()">刷新监控</button>
+                    </div>
+                    <div class="card-body table-wrap" id="active-streams-box">加载中...</div>
+                </div>
+                <div class="card">
+                    <div class="card-head">
+                        <span>历史拉取审计流水 (最近 80 条)</span>
+                        <button type="button" class="btn btn-sm" onclick="exportLogsCsv()">导出审计 CSV</button>
+                    </div>
+                    <div class="card-body">
+                        <div class="subfilter-bar">
+                            <div class="chip-group" id="log-status-chips">
+                                <button type="button" class="filter-chip active" data-st="all" onclick="setLogStatusFilter('all')">全部</button>
+                                <button type="button" class="filter-chip" data-st="success" onclick="setLogStatusFilter('success')">成功</button>
+                                <button type="button" class="filter-chip" data-st="aborted" onclick="setLogStatusFilter('aborted')">已中止</button>
+                                <button type="button" class="filter-chip" data-st="failed" onclick="setLogStatusFilter('failed')">失败</button>
+                            </div>
+                            <div class="subfilter-right">
+                                <label class="inline-label" for="log-search">镜像、账号、卡密或 IP 筛选</label>
+                                <input type="text" id="log-search" class="input-ctrl" style="width:210px;height:30px;" oninput="renderLogsTable()">
+                            </div>
+                        </div>
+                        <div class="table-wrap sticky-table-wrap" id="download-logs-box">加载中...</div>
+                    </div>
+                </div>
+            </section>
+            {{end}}
+
+            {{if eq .Role "member"}}
+            <section id="view-mylogs" style="display:none;">
+                <div class="card">
+                    <div class="card-head">
+                        <span>我的镜像下载历史 (最近 80 条)</span>
+                        <button type="button" class="btn btn-sm" onclick="loadMyLogs()">刷新记录</button>
+                    </div>
+                    <div class="card-body">
+                        <div class="subfilter-bar">
+                            <div class="chip-group" id="mylog-status-chips">
+                                <button type="button" class="filter-chip active" data-st="all" onclick="setMyLogStatusFilter('all')">全部</button>
+                                <button type="button" class="filter-chip" data-st="success" onclick="setMyLogStatusFilter('success')">成功</button>
+                                <button type="button" class="filter-chip" data-st="aborted" onclick="setMyLogStatusFilter('aborted')">已中止</button>
+                                <button type="button" class="filter-chip" data-st="failed" onclick="setMyLogStatusFilter('failed')">失败</button>
+                            </div>
+                            <div class="subfilter-right">
+                                <label class="inline-label" for="mylog-search">镜像关键字筛选</label>
+                                <input type="text" id="mylog-search" class="input-ctrl" style="width:210px;height:30px;" oninput="renderMyLogsTable()">
+                            </div>
+                        </div>
+                        <div class="table-wrap sticky-table-wrap" id="my-logs-box">加载中...</div>
+                    </div>
+                </div>
+            </section>
+            {{end}}
+
+            {{if .CanManageConfig}}
+            <section id="view-config" style="display:none;">
+                <div class="card" id="system-health-card">
+                    <div class="card-head">
+                        <span>宿主机健康水位、内存缓存与 Docker Hub 限流监控</span>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <button type="button" class="btn btn-sm" onclick="loadSystemHealth(true)">刷新探针</button>
+                            <button type="button" class="btn btn-sm" onclick="clearRegistryCache()">清空内存缓存</button>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="downloadDbBackup()">一键下载数据库备份</button>
+                        </div>
+                    </div>
+                    <div class="card-body" id="system-health-box">加载中...</div>
+                </div>
+
+                <div class="card" id="registry-creds-card">
+                    <div class="card-head">
+                        <span>上游镜像源认证凭据 (突破 Docker Hub 匿名限流 / 支持私有仓库中转)</span>
+                        <button type="button" class="btn btn-sm" onclick="loadRegistryCreds()">刷新凭据</button>
+                    </div>
+                    <div class="card-body">
+                        <div class="toolbar">
+                            <div class="tool-field">
+                                <label class="inline-label" for="cred-host">仓库域名 (如 index.docker.io / ghcr.io)</label>
+                                <input type="text" id="cred-host" class="input-ctrl mono" style="width:210px;">
+                            </div>
+                            <div class="tool-field">
+                                <label class="inline-label" for="cred-user">账号用户名</label>
+                                <input type="text" id="cred-user" class="input-ctrl" style="width:150px;">
+                            </div>
+                            <div class="tool-field">
+                                <label class="inline-label" for="cred-secret">密码或访问令牌 (PAT)</label>
+                                <input type="password" id="cred-secret" class="input-ctrl" style="width:190px;" autocomplete="new-password">
+                            </div>
+                            <div class="tool-field tool-grow">
+                                <label class="inline-label" for="cred-note">备注说明</label>
+                                <input type="text" id="cred-note" class="input-ctrl">
+                            </div>
+                            <div class="tool-actions">
+                                <button type="button" id="btn-save-cred" class="btn btn-primary" onclick="saveRegistryCred()">保存凭据</button>
+                            </div>
+                        </div>
+                        <div class="table-wrap" id="registry-creds-box">加载中...</div>
+                    </div>
+                </div>
+
+                <div class="split-2">
+                    <div class="card">
+                        <div class="card-head"><span>VPS 并发护栏与直链签名密钥</span></div>
+                        <div class="card-body">
+                            <form onsubmit="updateRuntimeConfig(event)">
+                                <div class="form-field">
+                                    <label class="field-label" for="cfg-title">站点名称</label>
+                                    <input type="text" id="cfg-title" class="input-ctrl" required>
+                                </div>
+                                <div class="split-2">
+                                    <div class="form-field">
+                                        <label class="field-label" for="cfg-max-conc">全局最大并发拉取数 (1-20)</label>
+                                        <input type="number" id="cfg-max-conc" class="input-ctrl" min="1" max="20" required>
+                                    </div>
+                                    <div class="form-field">
+                                        <label class="field-label" for="cfg-max-per-user">单用户并发上限 (1-10，满载排队15s)</label>
+                                        <input type="number" id="cfg-max-per-user" class="input-ctrl" min="1" max="10" required>
+                                    </div>
+                                </div>
+                                <div class="form-field">
+                                    <label class="field-label" for="cfg-timeout">单次流式拉取最大超时 (分钟，1-180)</label>
+                                    <input type="number" id="cfg-timeout" class="input-ctrl" min="1" max="180" required>
+                                </div>
+                                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                                    <button type="submit" class="btn btn-primary">保存运行参数</button>
+                                    <button type="button" class="btn btn-danger" onclick="rotateSignSecret()">轮换直链签名密钥</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-head"><span>系统角色权限矩阵说明 (RBAC)</span></div>
+                        <div class="card-body">
+                            <table class="grid-table">
+                                <thead><tr><th>角色</th><th>核心权限边界</th></tr></thead>
+                                <tbody>
+                                    <tr><td><span class="tag tag-red">超级管理员</span></td><td>全量权限：多用户管理、上游仓库凭据、宿主机健康监控、备份导出与系统护栏</td></tr>
+                                    <tr><td><span class="tag tag-blue">运维运营员</span></td><td>不限次拉取、签发限时直链、提货卡密管理、全局审计导出与强杀活跃流</td></tr>
+                                    <tr><td><span class="tag tag-green">普通成员</span></td><td>按配额拉取（同镜像复拉免扣且失败自动退额）、个人令牌直导与个人下载历史</td></tr>
+                                    <tr><td><span class="tag tag-gray">自助卡密</span></td><td>免账号提货，按卡密次数扣减，已解锁镜像支持免费重复下载与命令直导</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            {{end}}
+
+            {{if .IsUserAccount}}
+            <section id="view-account" style="display:none;">
+                <div class="split-2">
+                    <div class="card">
+                        <div class="card-head"><span>账号资料与个人命令行直导令牌 (API Token)</span></div>
+                        <div class="card-body">
+                            <div class="account-meta-grid" id="account-meta-box">加载中...</div>
+                            <div class="form-field" style="margin-top:14px;">
+                                <label class="field-label" for="account-api-token">个人直导令牌 (用于 Linux 服务器 curl | docker load 鉴权)</label>
+                                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                    <input type="password" id="account-api-token" class="input-ctrl mono" style="flex:1;min-width:180px;" readonly>
+                                    <button type="button" class="btn" id="btn-toggle-token" onclick="toggleAccountTokenVisible()">显示</button>
+                                    <button type="button" class="btn" onclick="copyAccountToken()">复制令牌</button>
+                                    <button type="button" class="btn btn-danger" onclick="rotateMyApiToken()">重置令牌</button>
+                                </div>
+                            </div>
+                            <div class="alert alert-info" style="margin-bottom:0;">重置个人令牌后，此前包含旧令牌的命令行直导脚本将立即失效，请妥善保管。</div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-head"><span>修改本人登录密码</span></div>
+                        <div class="card-body">
+                            <form onsubmit="changeOwnPassword(event)">
+                                <div class="form-field">
+                                    <label class="field-label" for="acc-old-pass">当前密码</label>
+                                    <input type="password" id="acc-old-pass" class="input-ctrl" autocomplete="current-password" required>
+                                </div>
+                                <div class="form-field">
+                                    <label class="field-label" for="acc-new-pass">新密码 (至少 6 位)</label>
+                                    <input type="password" id="acc-new-pass" class="input-ctrl" minlength="6" autocomplete="new-password" required>
+                                </div>
+                                <div class="form-field">
+                                    <label class="field-label" for="acc-confirm-pass">确认新密码</label>
+                                    <input type="password" id="acc-confirm-pass" class="input-ctrl" minlength="6" autocomplete="new-password" required>
+                                </div>
+                                <button type="submit" class="btn btn-primary">更新登录密码</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            {{end}}
+        </main>
+    </div>
+
+    <div class="modal-mask" id="cli-modal" onclick="onModalMaskClick(event, 'cli-modal')">
+        <div class="modal-box modal-lg">
+            <div class="modal-head">
+                <span id="cli-modal-title">命令行直导与签名直链</span>
+                <button type="button" class="btn btn-sm" onclick="closeCliModal()">关闭</button>
+            </div>
+            <div class="modal-body" id="cli-modal-body"></div>
+        </div>
+    </div>
+
+    <div class="modal-mask" id="batch-modal" onclick="onModalMaskClick(event, 'batch-modal')">
+        <div class="modal-box modal-lg">
+            <div class="modal-head">
+                <span>多镜像批量离线交付脚本生成器</span>
+                <button type="button" class="btn btn-sm" onclick="closeBatchModal()">关闭</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-field">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+                        <label class="inline-label" for="batch-images-ta">镜像清单 (每行一个完整镜像名，最多 50 个)</label>
+                        <div style="display:flex;gap:6px;">
+                            <button type="button" class="btn btn-sm" onclick="addCurrentInputToBatch()">加入当前输入框镜像</button>
+                            <button type="button" class="btn btn-sm" onclick="clearBatchList()">清空清单</button>
+                        </div>
+                    </div>
+                    <textarea id="batch-images-ta" class="batch-textarea" oninput="syncBatchListFromTextarea()"></textarea>
+                </div>
+                <div class="toolbar" style="margin-bottom:12px;">
+                    <div class="tool-field">
+                        <label class="inline-label" for="batch-mode">脚本模式</label>
+                        <select id="batch-mode" class="input-ctrl" onchange="onBatchOptionsChange()">
+                            <option value="docker">Docker 免落盘批量直导</option>
+                            <option value="ctr">K8s Containerd 批量直导</option>
+                            <option value="tar">离线 Tar 批量下载</option>
+                            <option value="harbor">批量转推私有仓库一条龙</option>
+                        </select>
+                    </div>
+                    <div class="tool-field">
+                        <label class="inline-label" for="batch-arch">统一架构</label>
+                        <select id="batch-arch" class="input-ctrl">
+                            <option value="">默认探测</option>
+                            <option value="linux/amd64">linux/amd64</option>
+                            <option value="linux/arm64">linux/arm64</option>
+                            <option value="linux/arm/v7">linux/arm/v7</option>
+                        </select>
+                    </div>
+                    {{if .CanSignShareLink}}
+                    <div class="tool-field">
+                        <label class="inline-label" for="batch-exp">直链有效期</label>
+                        <select id="batch-exp" class="input-ctrl">
+                            <option value="1">1 小时</option>
+                            <option value="24" selected>24 小时</option>
+                            <option value="168">7 天</option>
+                            <option value="720">30 天</option>
+                            <option value="0">永久有效</option>
+                        </select>
+                    </div>
+                    {{end}}
+                    <div class="tool-field tool-grow hidden" id="batch-prefix-wrap">
+                        <label class="inline-label" for="batch-prefix">私有仓库转推前缀</label>
+                        <input type="text" id="batch-prefix" class="input-ctrl mono" oninput="onBatchPrefixInput(this.value)">
+                    </div>
+                    <div class="tool-actions">
+                        <button type="button" class="btn btn-primary" id="btn-gen-batch" onclick="generateBatchScript()">生成批量脚本</button>
+                    </div>
+                </div>
+                <div id="batch-script-output"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-mask" id="edit-token-modal" onclick="onModalMaskClick(event, 'edit-token-modal')">
+        <div class="modal-box" style="width:460px;">
+            <div class="modal-head">
+                <span>调整卡密配额、备注与有效期</span>
+                <button type="button" class="btn btn-sm" onclick="closeEditTokenModal()">关闭</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="edit-tok-code">
+                <div class="form-field">
+                    <label class="field-label" for="edit-tok-limit">总可用次数</label>
+                    <input type="number" id="edit-tok-limit" class="input-ctrl" min="1" max="9999">
+                </div>
+                <div class="form-field">
+                    <label class="field-label" for="edit-tok-expire-action">有效期调整</label>
+                    <select id="edit-tok-expire-action" class="input-ctrl">
+                        <option value="keep">保持原有效期不变</option>
+                        <option value="extend:24">延长 24 小时 (已过期则从当前起算)</option>
+                        <option value="extend:168">延长 7 天 (已过期则从当前起算)</option>
+                        <option value="extend:720">延长 30 天 (已过期则从当前起算)</option>
+                        <option value="never">设为永久有效</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label class="field-label" for="edit-tok-note">备注说明</label>
+                    <input type="text" id="edit-tok-note" class="input-ctrl">
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn" onclick="closeEditTokenModal()">取消</button>
+                <button type="button" class="btn btn-primary" onclick="saveTokenEdit()">保存修改</button>
+            </div>
+        </div>
+    </div>
+
+    {{if .CanManageUsers}}
+    <div class="modal-mask" id="edit-user-modal" onclick="onModalMaskClick(event, 'edit-user-modal')">
+        <div class="modal-box" style="width:500px;">
+            <div class="modal-head">
+                <span>编辑用户账号与权限</span>
+                <button type="button" class="btn btn-sm" onclick="closeEditUserModal()">关闭</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="edit-usr-id">
+                <div class="form-field">
+                    <label class="field-label" for="edit-usr-name">用户名</label>
+                    <input type="text" id="edit-usr-name" class="input-ctrl mono" readonly>
+                </div>
+                <div class="split-2">
+                    <div class="form-field">
+                        <label class="field-label" for="edit-usr-role">角色权限</label>
+                        <select id="edit-usr-role" class="input-ctrl">
+                            <option value="member">普通成员</option>
+                            <option value="operator">运维运营员</option>
+                            <option value="super_admin">超级管理员</option>
+                        </select>
+                    </div>
+                    <div class="form-field">
+                        <label class="field-label" for="edit-usr-enabled">账号状态</label>
+                        <select id="edit-usr-enabled" class="input-ctrl">
+                            <option value="1">正常启用</option>
+                            <option value="0">禁用登录与令牌</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="split-2">
+                    <div class="form-field">
+                        <label class="field-label" for="edit-usr-quota">普通成员配额 (0=不限)</label>
+                        <input type="number" id="edit-usr-quota" class="input-ctrl" min="0" max="99999">
+                    </div>
+                    <div class="form-field">
+                        <label class="field-label" for="edit-usr-expire-action">有效期调整</label>
+                        <select id="edit-usr-expire-action" class="input-ctrl">
+                            <option value="keep">保持原有效期不变</option>
+                            <option value="extend:24">延长 24 小时</option>
+                            <option value="extend:168">延长 7 天</option>
+                            <option value="extend:720">延长 30 天</option>
+                            <option value="extend:8760">延长 1 年</option>
+                            <option value="never">设为永久有效</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-field">
+                    <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:12.5px;color:#303133;">
+                        <input type="checkbox" id="edit-usr-reset-used"> 将该用户已拉取计数清零
+                    </label>
+                </div>
+                <div class="form-field">
+                    <label class="field-label" for="edit-usr-pass">重置登录密码 (留空则不修改，至少 6 位)</label>
+                    <input type="password" id="edit-usr-pass" class="input-ctrl" autocomplete="new-password">
+                </div>
+                <div class="form-field">
+                    <label class="field-label" for="edit-usr-note">备注说明</label>
+                    <input type="text" id="edit-usr-note" class="input-ctrl">
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn" onclick="closeEditUserModal()">取消</button>
+                <button type="button" class="btn btn-primary" onclick="saveUserEdit()">保存用户修改</button>
+            </div>
+        </div>
+    </div>
+    {{end}}
+
+    <script>
+        window.__APP_ROLE__ = '{{.Role}}';
+        window.__APP_USER__ = '{{.Username}}';
+        window.__GUEST_CODE__ = '{{.Code}}';
+        window.__API_TOKEN__ = '{{.APIToken}}';
+        window.__APP_PERMS__ = {
+            manage_users: {{.CanManageUsers}},
+            manage_tokens: {{.CanManageTokens}},
+            view_global_audit: {{.CanViewGlobalAudit}},
+            manage_config: {{.CanManageConfig}},
+            sign_share_link: {{.CanSignShareLink}}
+        };
+    </script>
+    <script src="/static/app.js"></script>
+</body>
+</html>

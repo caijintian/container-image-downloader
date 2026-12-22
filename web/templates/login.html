@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%231890ff' fill-rule='evenodd' d='M15.528 2.973a.75.75 0 0 1 .472.696v8.662a.75.75 0 0 1-.472.696l-7.25 2.9a.75.75 0 0 1-.556 0l-7.25-2.9A.75.75 0 0 1 0 12.331V3.669a.75.75 0 0 1 .471-.696L7.443.184l.01-.003.268-.108a.75.75 0 0 1 .558 0l.269.108.01.003zM10.404 2 4.25 4.461 1.846 3.5 8 1.039zm.22 1.566L15.147 1.412 8.387 4.119zM8 5.663v9.227l6.5-2.6v-7.92zM7.5 14.89V5.663l-6.5-2.6v7.92z'/%3E%3C/svg%3E">
+    <title>登录 - {{.SiteTitle}}</title>
+    <link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="login-body">
+    <div class="login-shell">
+        <div class="login-aside">
+            <div class="aside-brand">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                <span>{{.SiteTitle}}</span>
+            </div>
+            <div class="aside-title">多源容器镜像高速中转与多角色权限分发平台</div>
+            <ul class="aside-list">
+                <li>支持 Docker Hub、registry.k8s.io、ghcr.io、quay.io、gcr.io 全网多源检索</li>
+                <li>拉取前实时解析 OCI 清单、精确压缩体积与多架构列表</li>
+                <li>零落盘流式管道直传，一键生成 Docker、Containerd 与批量离线脚本</li>
+                <li>支持多角色权限管控（超管 / 运维员 / 普通成员）与卡密双模登录</li>
+            </ul>
+            <div class="aside-footer">
+                <span class="aside-by">By</span>
+                <span class="aside-author">运维之魔</span>
+            </div>
+        </div>
+
+        <div class="login-panel">
+            <div class="login-mobile-brand">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#1890ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                <span>{{.SiteTitle}}</span>
+            </div>
+
+            <div class="login-tabs">
+                <button type="button" id="tab-account" class="login-tab active" onclick="switchLoginTab('account')">账号密码登录</button>
+                <button type="button" id="tab-guest" class="login-tab" onclick="switchLoginTab('guest')">自助提货 (卡密)</button>
+            </div>
+
+            {{if .Error}}
+            <div class="alert alert-error" style="margin-bottom:18px;">
+                <span>{{.Error}}</span>
+            </div>
+            {{end}}
+
+            <form id="form-account" action="/login" method="POST">
+                <div class="form-field">
+                    <label class="field-label" for="account-user-input">用户名</label>
+                    <input id="account-user-input" type="text" name="username" class="input-ctrl" autocomplete="username" required autofocus>
+                </div>
+                <div class="form-field">
+                    <label class="field-label" for="account-pass-input">登录密码</label>
+                    <input id="account-pass-input" type="password" name="password" class="input-ctrl" autocomplete="current-password" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">登录控制台</button>
+            </form>
+
+            <form id="form-guest" action="/login" method="POST" style="display:none;">
+                <div class="form-field">
+                    <label class="field-label" for="guest-code-input">提货卡密</label>
+                    <input id="guest-code-input" type="text" name="code" class="input-ctrl mono" value="{{.Code}}" autocomplete="off" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">进入镜像提货通道</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function switchLoginTab(tab) {
+            var isAccount = tab === 'account';
+            document.getElementById('tab-account').className = isAccount ? 'login-tab active' : 'login-tab';
+            document.getElementById('tab-guest').className = !isAccount ? 'login-tab active' : 'login-tab';
+            document.getElementById('form-account').style.display = isAccount ? 'block' : 'none';
+            document.getElementById('form-guest').style.display = !isAccount ? 'block' : 'none';
+            var focusEl = document.getElementById(isAccount ? 'account-user-input' : 'guest-code-input');
+            if (focusEl) focusEl.focus();
+        }
+        {{if not .IsAdminMode}}
+        switchLoginTab('guest');
+        {{end}}
+    </script>
+</body>
+</html>
